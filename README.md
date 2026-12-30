@@ -1,30 +1,27 @@
-# Şerit Takibi (Lane Direction Detection) - CNN Projesi
+# Şerit Takibi ve Yön Sınıflandırma (CNN & Transfer Learning)
 
-Bu proje, bir yol videosundan elde edilen görüntüler kullanılarak yolun **düz**, **sağa viraj** veya **sola viraj** olduğunu sınıflandıran uçtan uca bir bilgisayarlı görü (Computer Vision) uygulamasıdır.
+Bu projede, yol görüntülerinden sürüş yönünü (**düz**, **sağa viraj**, **sola viraj**) sınıflandıran derin öğrenme modelleri geliştirilmiştir.
 
-## Kullanılan Teknolojiler
-- **Dil:** Python
-- **Kütüphaneler:** OpenCV, TensorFlow / Keras, NumPy, Matplotlib
+## Veri Seti ve Ön İşleme
+- Videolardan çıkarılan kareler 3 sınıfa ayrılmış ve sınıf dengesizliğini gidermek için her sınıf **230'ar görsel** olacak şekilde dengelenmiştir.
+- Arka plan ve renk gürültüsünü azaltmak amacıyla **Grayscale (gri tonlama)** ön işleme uygulanmıştır.
 
-## Proje Akışı ve Dosyalar
-1. **`kare_cikar.py`:** `yol.mp4` videosundan otomatik olarak 1000 adet kare çıkarır (`ham_resimler/`).
-2. **`veri_ayir.py`:** OpenCV (Canny & HoughLinesP) ile şerit çizgilerinin açısını hesaplayarak resimleri otomatik etiketler ve **%80 Eğitim (800) / %10 Doğrulama (100) / %10 Test (100)** olarak `dataset/` klasörüne ayırır.
-3. **`egitim.py`:** 3 konvolüsyon katmanlı bir **CNN** modelini eğitir (`ReLU` ve çıkış katmanında `Softmax` aktivasyon fonksiyonları), modeli `serit_model.keras` olarak kaydeder ve eğitim grafiğini (`egitim_grafigi.png`) oluşturur.
-4. **`tahmin.py`:** Eğitimde kullanılmayan dışarıdan yeni bir yol fotoğrafını (`test_resim.jpg`) yükleyerek sınıf tahmini ve güven olasılıklarını ekranda gösterir.
+## Modeller ve Sonuçlar
+Projede üç farklı yaklaşım denenmiş ve performansları karşılaştırılmıştır:
+- **Standart CNN:** `egitim.py` → `serit_model.keras` (`egitim_grafigi.png`)
+- **Grayscale 3 Katmanlı CNN:** `egitim_gri.py` → `serit_model_gri.keras` (`egitim_grafigi_gri.png`) — Doğrulama doğruluğu: **%59.52**
+- **Transfer Learning (MobileNetV2):** `egitim_mobilenet.py` → `serit_model_mobilenet.keras` (`egitim_grafigi_mobilenet.png`) — Doğrulama doğruluğu: **%64.29**
 
-## Model Sonuçları (15 Epoch)
-- **Eğitim Doğruluğu (Train Accuracy):** ~%82.25
-- **Doğrulama Doğruluğu (Validation Accuracy):** ~%62.00
-- **Test Doğruluğu (Test Accuracy):** %61.00
+## Örnek Test Sonuçları (`tahmin_gri.py`)
+| Test Görseli | Gerçek Sınıf | Model Tahmini | Durum |
+| :--- | :--- | :--- | :--- |
+| `test_duz.jpg` | `duz` | `DUZ` (%47.16) | Doğru |
+| `test_sag.jpg` | `saga_viraj` | `SAGA_VIRAJ` (%39.75) | Doğru |
+| `test_sol.jpg` | `sola_viraj` | `DUZ` (%55.15, `sola_viraj`: %34.57) | Yanlış |
 
-![Eğitim Grafiği](egitim_grafigi.png)
+> **Not:** `sola_viraj` sınıfında üç farklı yol fotoğrafı (sade, keskin virajlı ve yüksek kontrastlı siyah-beyaz) denenmesine rağmen model kararsızlık yaşamıştır. Bu durum, küçük veri seti ve şerit açılarının birbirine yakınlığı nedeniyle modelin genelleme sınırını göstermektedir.
 
-> **Analiz:** Grafik incelendiğinde 6. epoch sonrasında eğitim kaybı düşmeye devam ederken doğrulama kaybının yükseldiği (overfitting) gözlemlenmiştir. Bu durum, verinin tek bir videodan alınması ve sınıf dengesizliğiyle ilişkilidir.
-
-## Nasıl Çalıştırılır?
+## Çalıştırma
 ```bash
-pip install opencv-python tensorflow matplotlib numpy
-python kare_cikar.py
-python veri_ayir.py
-python egitim.py
-python tahmin.py
+copy test_duz.jpg test_resim.jpg
+python tahmin_gri.py
